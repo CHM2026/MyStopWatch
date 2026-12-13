@@ -1,0 +1,141 @@
+/* Light theme - MyStopWatch */
+QWidget {
+    background-color: #ffffff;
+    color: #313036;
+}
+
+QMainWindow {
+    background-color: #ffffff;
+}
+
+QWidget#centralWidget {
+    border: 1px solid #c9c9cd;
+}
+
+QLCDNumber {
+    background-color: #f0faf1;
+    color: #0d9f00;
+    border: 2px solid #0d9f00;
+    border-radius: 8px;
+    padding: 3px 6px;
+}
+
+QPushButton {
+    background-color: #313036;
+    border: 1px solid #313036;
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #ffffff;
+}
+
+QPushButton:hover:enabled {
+    background-color: #4a4952;
+    border-color: #4a4952;
+}
+
+QPushButton:pressed:enabled {
+    background-color: #1f1e23;
+    border-color: #1f1e23;
+}
+
+QPushButton:disabled {
+    color: #9a9aa0;
+    border-color: #c9c9cd;
+    background-color: #e7e7e9;
+}
+
+QLineEdit {
+    background-color: #ffffff;
+    border: 1px solid #b8b8c0;
+    padding: 6px 8px;
+    border-radius: 6px;
+    color: #313036;
+    selection-background-color: #d9f2d7;
+    selection-color: #1f2229;
+}
+
+QLineEdit:focus {
+    border: 1px solid #0d9f00;
+}
+
+QLineEdit[invalid="true"],
+QLineEdit[invalid="true"]:focus {
+    border: 1px solid #d93025;
+    background-color: #fff5f5;
+}
+
+QLineEdit:disabled {
+    color: #8f8f95;
+    border-color: #d4d4d8;
+    background-color: #f3f3f4;
+}
+
+QLabel#statusLabel {
+    color: #5f5e66;
+    font-size: 12px;
+    padding-right: 18px;
+}
+
+QToolButton#menuButton {
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    color: #313036;
+    font-size: 20px;
+    font-weight: bold;
+    padding: 0px;
+}
+
+QToolButton#menuButton::menu-indicator {
+    image: none;
+    width: 0px;
+}
+
+QToolButton#menuButton:hover {
+    background-color: #ececef;
+    border-color: #c9c9cd;
+}
+
+QToolButton#menuButton:pressed,
+QToolButton#menuButton:open {
+    background-color: #dcdce2;
+    border-color: #0d9f00;
+}
+
+QMenu {
+    background-color: #ffffff;
+    color: #313036;
+    border: 1px solid #c9c9cd;
+    border-radius: 8px;
+    padding: 4px;
+}
+
+QMenu::item {
+    padding: 6px 20px 6px 24px;
+    border-radius: 5px;
+}
+
+QMenu::item:selected {
+    background-color: #0d9f00;
+    color: #ffffff;
+}
+
+QMenu::item:disabled {
+    color: #9a9aa0;
+}
+
+QMenu::separator {
+    height: 1px;
+    background-color: #e0e0e4;
+    margin: 4px 8px;
+}
+
+QMessageBox {
+    background-color: #ffffff;
+}
+
+QMessageBox QLabel {
+    color: #313036;
+}

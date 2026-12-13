@@ -1,0 +1,9 @@
+# Normalisation des fins de ligne dans le dépôt
+* text=auto
+
+# Fichiers binaires
+*.wav binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary

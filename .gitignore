@@ -221,3 +221,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- MyStopWatch ---
+# Préférences locales de l'application (migrées vers le dossier de config système)
+settings.ini
+*.bak
+*.tmp
+
+# Fichiers système / éditeurs
+.DS_Store
+Thumbs.db
+desktop.ini

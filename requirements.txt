@@ -1,0 +1,4 @@
+# Dépendances de l'application MyStopWatch
+# Recommandé : installer dans un environnement virtuel (.venv)
+
+PySide6>=6.6,<7
