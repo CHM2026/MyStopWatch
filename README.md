@@ -5,6 +5,7 @@
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![PySide6](https://img.shields.io/badge/PySide6-6.6%2B-41CD52?logo=qt&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-blue)
+![CI](https://github.com/CHM2026/MyStopWatch/actions/workflows/ci.yml/badge.svg)
 
 **MyStopWatch** est une petite application de bureau multiplateforme (Windows, macOS, Linux) développée avec **PySide6 (Qt)**. Elle réunit un **chronomètre** et un **minuteur / compte à rebours** dans une fenêtre compacte et sans cadre, avec affichage LCD, thèmes clair/sombre et alerte sonore de fin.
 
@@ -158,7 +159,10 @@ MyStopWatch/
 ├─ README.ar.md        # Documentation arabe
 ├─ LICENSE             # Licence MIT
 ├─ .gitignore          # Fichiers exclus du dépôt
-└─ .gitattributes      # Normalisation des fins de ligne
+├─ .gitattributes      # Normalisation des fins de ligne
+└─ .github/
+   └─ workflows/
+      └─ ci.yml        # CI : compilation + test de fumée hors écran
 ```
 
 ## Limites

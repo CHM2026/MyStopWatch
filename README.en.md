@@ -5,6 +5,7 @@
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![PySide6](https://img.shields.io/badge/PySide6-6.6%2B-41CD52?logo=qt&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-blue)
+![CI](https://github.com/CHM2026/MyStopWatch/actions/workflows/ci.yml/badge.svg)
 
 **MyStopWatch** is a small cross-platform desktop application (Windows, macOS, Linux) built with **PySide6 (Qt)**. It combines a **stopwatch** and a **countdown timer** in a compact, frameless window with an LCD display, light/dark themes, and an end-of-time alert.
 
@@ -158,7 +159,10 @@ MyStopWatch/
 ├─ README.ar.md        # Arabic documentation
 ├─ LICENSE             # MIT license
 ├─ .gitignore          # Files excluded from the repository
-└─ .gitattributes      # Line-ending normalization
+├─ .gitattributes      # Line-ending normalization
+└─ .github/
+   └─ workflows/
+      └─ ci.yml        # CI: compile + offscreen smoke test
 ```
 
 ## Limitations

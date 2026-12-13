@@ -5,6 +5,7 @@
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![PySide6](https://img.shields.io/badge/PySide6-6.6%2B-41CD52?logo=qt&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-blue)
+![CI](https://github.com/CHM2026/MyStopWatch/actions/workflows/ci.yml/badge.svg)
 
 **MyStopWatch** تطبيق مكتبي صغير ومتعدد المنصات (Windows وmacOS وLinux) مبني باستخدام **PySide6 (Qt)**. يجمع بين **ساعة إيقاف** و**مؤقت عد تنازلي** في نافذة مدمجة بدون إطار، مع شاشة LCD وثيمين فاتح/داكن وتنبيه صوتي عند انتهاء الوقت.
 
@@ -158,7 +159,10 @@ MyStopWatch/
 ├─ README.ar.md        # التوثيق بالعربية
 ├─ LICENSE             # رخصة MIT
 ├─ .gitignore          # الملفات المستبعدة من المستودع
-└─ .gitattributes      # توحيد نهايات الأسطر
+├─ .gitattributes      # توحيد نهايات الأسطر
+└─ .github/
+   └─ workflows/
+      └─ ci.yml        # التكامل المستمر: ترجمة + اختبار سريع بدون شاشة
 ```
 
 ## القيود
