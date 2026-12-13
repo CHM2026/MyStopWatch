@@ -162,6 +162,7 @@ def test_application_icon_is_available(window):
 
 def test_application_display_name_follows_language(window):
     app = QApplication.instance()
+    assert isinstance(app, QApplication)
 
     window.set_language("en")
     assert app.applicationDisplayName() == "Stopwatch"
