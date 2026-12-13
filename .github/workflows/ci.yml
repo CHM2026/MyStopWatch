@@ -36,6 +36,9 @@ jobs:
 
       - name: Install Qt runtime libraries
         run: |
+          # Le dépôt Microsoft de l'image n'est pas nécessaire ici et peut
+          # répondre 403 (Ubuntu 26.04) : on le retire avant la mise à jour.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libegl1 libgl1 libfontconfig1
 
