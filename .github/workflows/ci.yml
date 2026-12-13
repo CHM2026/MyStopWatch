@@ -42,36 +42,12 @@ jobs:
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt
+          python -m pip install -r requirements-dev.txt
 
       - name: Compile
         run: python -m py_compile stop_watch.py
 
-      - name: Smoke test (offscreen)
+      - name: Run tests (offscreen)
         env:
           QT_QPA_PLATFORM: offscreen
-        run: |
-          python - <<'PY'
-          import stop_watch
-          from PySide6.QtWidgets import QApplication
-
-          app = QApplication([])
-          stop_watch.configure_application(app)
-
-          window = stop_watch.ChronoFutur()
-          window.show()
-          app.processEvents()
-
-          assert window.lcd.value() == 0.0, window.lcd.value()
-
-          # Themes, compact mode and mode switch.
-          window.action_toggle_theme.trigger()
-          window.action_compact_mode.trigger()
-          window.action_toggle_mode.trigger()
-          window.action_compact_mode.trigger()
-          window.action_toggle_mode.trigger()
-          app.processEvents()
-
-          window.close()
-          print("Smoke test OK")
-          PY
+        run: python -m pytest -q

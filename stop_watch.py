@@ -45,9 +45,24 @@ except Exception:
 
 
 APP_TITLE = "Chronomètre"
+APP_VERSION = "1.2.0"
 ORG_NAME = "MyStopWatch"
-THEMES_FOLDER = Path(__file__).resolve().parent / "themes"
-SETTINGS_FILE = Path(__file__).resolve().parent / "settings.ini"
+
+
+def _app_directories() -> tuple[Path, Path]:
+    """Retourne (dossier de l'application, dossier des ressources embarquées)."""
+    if getattr(sys, "frozen", False):
+        app_dir = Path(sys.executable).resolve().parent
+        resource_dir = Path(getattr(sys, "_MEIPASS", app_dir))
+        return app_dir, resource_dir
+    base = Path(__file__).resolve().parent
+    return base, base
+
+
+APP_DIR, RESOURCE_DIR = _app_directories()
+THEMES_FOLDER = RESOURCE_DIR / "themes"
+BEEP_FILE = RESOURCE_DIR / "beep.wav"
+SETTINGS_FILE = APP_DIR / "settings.ini"
 MAX_MINUTES = 99
 MAX_SECONDS = 59
 TICK_MS = 10
@@ -331,10 +346,9 @@ class ChronoFutur(QMainWindow):
             return None
         try:
             sound = _SoundEffectClass(self)
-            beep_path = Path(__file__).resolve().parent / "beep.wav"
             # Chargement limité au fichier local attendu (pas de chemin utilisateur arbitraire).
-            if beep_path.is_file():
-                sound.setSource(QUrl.fromLocalFile(str(beep_path)))
+            if BEEP_FILE.is_file():
+                sound.setSource(QUrl.fromLocalFile(str(BEEP_FILE)))
                 sound.setVolume(0.7)
             return sound
         except Exception:
@@ -759,7 +773,7 @@ class ChronoFutur(QMainWindow):
 def configure_application(app: QApplication) -> None:
     app.setApplicationName(APP_TITLE)
     app.setOrganizationName(ORG_NAME)
-    app.setApplicationVersion("1.1.0")
+    app.setApplicationVersion(APP_VERSION)
     # Comportement cohérent entre plateformes.
     app.setQuitOnLastWindowClosed(True)
 

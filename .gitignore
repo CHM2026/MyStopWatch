@@ -10,6 +10,7 @@ ENV/
 # --- Packaging / distribution ---
 build/
 dist/
+release/
 *.egg-info/
 *.spec
 

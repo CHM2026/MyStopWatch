@@ -6,6 +6,7 @@
 ![PySide6](https://img.shields.io/badge/PySide6-6.6%2B-41CD52?logo=qt&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![CI](https://github.com/CHM2026/MyStopWatch/actions/workflows/ci.yml/badge.svg)
+![Build](https://github.com/CHM2026/MyStopWatch/actions/workflows/build.yml/badge.svg)
 
 **MyStopWatch** is a small cross-platform desktop application (Windows, macOS, Linux) built with **PySide6 (Qt)**. It combines a **stopwatch** and a **countdown timer** in a compact, frameless window with an LCD display, light/dark themes, and an end-of-time alert.
 
@@ -68,6 +69,51 @@ On Windows (with the virtual environment activated):
 python .\stop_watch.py
 ```
 
+## Prebuilt executables
+
+Windows, Linux and macOS binaries are built automatically by GitHub Actions.
+
+- **Released version**: download the archive for your system from the [Releases](https://github.com/CHM2026/MyStopWatch/releases) section.
+- **Latest development build**: [Actions](https://github.com/CHM2026/MyStopWatch/actions/workflows/build.yml) tab → latest run → `MyStopWatch-windows-latest`, `MyStopWatch-ubuntu-latest` or `MyStopWatch-macos-latest` artifacts.
+
+No Python installation is required: unzip the archive and run `MyStopWatch` (`MyStopWatch.exe` on Windows).
+
+> The executables are not code-signed. Windows SmartScreen or macOS Gatekeeper may show a warning; you must explicitly allow the application.
+
+## Tests
+
+The test suite covers the logic (formatting, input parsing), the timer (start, pause, stop at target, close confirmation) and the UI (compact mode, themes, preference persistence). Tests run offscreen, without any visible window.
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+On Linux without a display:
+
+```bash
+QT_QPA_PLATFORM=offscreen python -m pytest -q
+```
+
+## Building the executable
+
+The `build.py` script wraps PyInstaller with the right options (no console window, `themes/` and `beep.wav` bundled):
+
+```bash
+pip install -r requirements-build.txt
+python build.py
+```
+
+The result is written to `dist/`:
+
+| Option | Result |
+| --- | --- |
+| *(none)* | Single file `dist/MyStopWatch.exe` (Windows) or `dist/MyStopWatch` (Linux/macOS) |
+| `--onedir` | Standalone folder, faster startup |
+| `--console` | Keeps the console for debugging |
+
+The executable must be built on the target system: a Windows binary cannot be produced from Linux, and vice versa. The `.github/workflows/build.yml` workflow handles all three platforms.
+
 ## Usage
 
 ### Interface
@@ -96,7 +142,7 @@ With a target, the application beeps and flashes when the target is reached, the
 Compact mode is enabled from the menu. The window is automatically kept within the available screen area when its size changes.
 
 | Context | Size | `mm:ss` input |
-|---|---|---|
+| --- | --- | --- |
 | Stopwatch idle, before start | `300×145` | visible (target time) |
 | Stopwatch running or paused | `280×82` | hidden |
 | Countdown | `300×145` | visible |
@@ -115,7 +161,7 @@ The "Always on top" option keeps the window above other applications. The settin
 ## Keyboard shortcuts
 
 | Key | Action |
-|---|---|
+| --- | --- |
 | `Space` | Start / pause |
 | `R` | Reset |
 | `M` | Switch mode (stopwatch ↔ countdown) |
@@ -125,7 +171,7 @@ The "Always on top" option keeps the window above other applications. The settin
 
 ## End sound (`beep.wav`)
 
-The application plays the `beep.wav` file located in the same folder as `stop_watch.py`.
+The application plays the `beep.wav` file located next to the application (inside the `_MEIPASS` bundle for the packaged version).
 
 - File present and readable: played when the target is reached or the timer ends.
 - File missing or unreadable: fallback to the system beep (`QApplication.beep()`).
@@ -148,21 +194,30 @@ On first launch, a legacy `settings.ini` located next to the script is migrated 
 
 ```text
 MyStopWatch/
-├─ stop_watch.py       # Application (UI, logic, themes, preferences)
-├─ beep.wav            # End sound (optional but recommended)
+├─ stop_watch.py          # Application (UI, logic, themes, preferences)
+├─ beep.wav               # End sound (optional but recommended)
+├─ build.py               # Executable build (PyInstaller)
 ├─ themes/
-│  ├─ dark.qss         # Dark theme
-│  └─ light.qss        # Light theme
-├─ requirements.txt    # Python dependencies (PySide6)
-├─ README.md           # French documentation
-├─ README.en.md        # English documentation
-├─ README.ar.md        # Arabic documentation
-├─ LICENSE             # MIT license
-├─ .gitignore          # Files excluded from the repository
-├─ .gitattributes      # Line-ending normalization
+│  ├─ dark.qss            # Dark theme
+│  └─ light.qss           # Light theme
+├─ tests/
+│  ├─ conftest.py         # Shared fixtures (offscreen Qt, isolated preferences)
+│  ├─ test_logic.py       # Formatting, input parsing, resources
+│  ├─ test_timer.py       # Stopwatch, countdown, close handling
+│  └─ test_ui.py          # Compact mode, themes, persistence
+├─ requirements.txt       # Runtime dependencies (PySide6)
+├─ requirements-dev.txt   # Test dependencies (pytest, pytest-qt)
+├─ requirements-build.txt # Build dependencies (PyInstaller)
+├─ README.md              # French documentation
+├─ README.en.md           # English documentation
+├─ README.ar.md           # Arabic documentation
+├─ LICENSE                # MIT license
+├─ .gitignore             # Files excluded from the repository
+├─ .gitattributes         # Line-ending normalization
 └─ .github/
    └─ workflows/
-      └─ ci.yml        # CI: compile + offscreen smoke test
+      ├─ ci.yml           # CI: compile + offscreen tests
+      └─ build.yml        # Windows/Linux/macOS executables + release
 ```
 
 ## Limitations
@@ -174,7 +229,7 @@ MyStopWatch/
 
 ### No sound when the timer ends
 
-- Make sure `beep.wav` is located next to `stop_watch.py`.
+- Make sure `beep.wav` is located next to the application. In a packaged build it is embedded in the executable.
 - Check the system volume and audio output.
 - If the file cannot be played, the application automatically uses the system beep.
 
@@ -211,7 +266,7 @@ Bug reports and improvement suggestions are welcome via GitHub issues. To contri
 
 1. Create a branch from `main`.
 2. Make changes following the project's style.
-3. Check that the application launches (`python stop_watch.py`).
+3. Check that the application launches (`python stop_watch.py`) and that the tests pass (`python -m pytest -q`).
 4. Open a pull request describing the change.
 
 ## License

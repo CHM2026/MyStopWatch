@@ -6,6 +6,7 @@
 ![PySide6](https://img.shields.io/badge/PySide6-6.6%2B-41CD52?logo=qt&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![CI](https://github.com/CHM2026/MyStopWatch/actions/workflows/ci.yml/badge.svg)
+![Build](https://github.com/CHM2026/MyStopWatch/actions/workflows/build.yml/badge.svg)
 
 **MyStopWatch** est une petite application de bureau multiplateforme (Windows, macOS, Linux) développée avec **PySide6 (Qt)**. Elle réunit un **chronomètre** et un **minuteur / compte à rebours** dans une fenêtre compacte et sans cadre, avec affichage LCD, thèmes clair/sombre et alerte sonore de fin.
 
@@ -68,6 +69,51 @@ Sous Windows (environnement virtuel activé) :
 python .\stop_watch.py
 ```
 
+## Exécutables précompilés
+
+Les binaires Windows, Linux et macOS sont construits automatiquement par GitHub Actions.
+
+- **Version publiée** : télécharger l'archive correspondant à votre système dans la section [Releases](https://github.com/CHM2026/MyStopWatch/releases).
+- **Dernière version de développement** : onglet [Actions](https://github.com/CHM2026/MyStopWatch/actions/workflows/build.yml) → dernière exécution → artefacts `MyStopWatch-windows-latest`, `MyStopWatch-ubuntu-latest` ou `MyStopWatch-macos-latest`.
+
+Aucune installation de Python n'est nécessaire : décompressez l'archive et lancez `MyStopWatch` (`MyStopWatch.exe` sous Windows).
+
+> Les exécutables ne sont pas signés. Windows SmartScreen ou macOS Gatekeeper peuvent afficher un avertissement ; il faut alors autoriser explicitement l'application.
+
+## Tests
+
+La suite de tests couvre la logique (formatage, analyse des saisies), le minuteur (démarrage, pause, arrêt à l'objectif, confirmation de fermeture) et l'interface (mode compact, thèmes, persistance des préférences). Les tests s'exécutent hors écran, sans fenêtre visible.
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+Sous Linux sans affichage :
+
+```bash
+QT_QPA_PLATFORM=offscreen python -m pytest -q
+```
+
+## Créer l'exécutable
+
+Le script `build.py` encapsule PyInstaller avec les bonnes options (fenêtre sans console, ressources `themes/` et `beep.wav` embarquées) :
+
+```bash
+pip install -r requirements-build.txt
+python build.py
+```
+
+Le résultat est écrit dans `dist/` :
+
+| Option | Résultat |
+| --- | --- |
+| *(aucune)* | Fichier unique `dist/MyStopWatch.exe` (Windows) ou `dist/MyStopWatch` (Linux/macOS) |
+| `--onedir` | Dossier autonome, démarrage plus rapide |
+| `--console` | Conserve la console pour le débogage |
+
+L'exécutable doit être construit sur le système cible : un binaire Windows ne peut pas être produit depuis Linux, et inversement. Le workflow `.github/workflows/build.yml` s'en charge pour les trois plateformes.
+
 ## Utilisation
 
 ### Interface
@@ -125,7 +171,7 @@ L'option « Toujours visible » place la fenêtre au-dessus des autres applicati
 
 ## Son de fin (`beep.wav`)
 
-L'application lit le fichier `beep.wav` placé dans le même dossier que `stop_watch.py`.
+L'application lit le fichier `beep.wav` placé à côté de l'application (dans le bundle `_MEIPASS` pour la version empaquetée).
 
 - Fichier présent et lisible : il est joué à l'objectif ou à la fin du minuteur.
 - Fichier absent ou illisible : repli sur le bip système (`QApplication.beep()`).
@@ -148,21 +194,30 @@ Au premier lancement, un ancien fichier `settings.ini` présent à côté du scr
 
 ```text
 MyStopWatch/
-├─ stop_watch.py       # Application (interface, logique, thèmes, préférences)
-├─ beep.wav            # Son de fin (optionnel mais recommandé)
+├─ stop_watch.py          # Application (interface, logique, thèmes, préférences)
+├─ beep.wav               # Son de fin (optionnel mais recommandé)
+├─ build.py               # Construction de l'exécutable (PyInstaller)
 ├─ themes/
-│  ├─ dark.qss         # Thème sombre
-│  └─ light.qss        # Thème clair
-├─ requirements.txt    # Dépendances Python (PySide6)
-├─ README.md           # Documentation française
-├─ README.en.md        # Documentation anglaise
-├─ README.ar.md        # Documentation arabe
-├─ LICENSE             # Licence MIT
-├─ .gitignore          # Fichiers exclus du dépôt
-├─ .gitattributes      # Normalisation des fins de ligne
+│  ├─ dark.qss            # Thème sombre
+│  └─ light.qss           # Thème clair
+├─ tests/
+│  ├─ conftest.py         # Fixtures partagées (Qt hors écran, préférences isolées)
+│  ├─ test_logic.py       # Formatage, analyse des saisies, ressources
+│  ├─ test_timer.py       # Chrono, compte à rebours, fermeture
+│  └─ test_ui.py          # Mode compact, thèmes, persistance
+├─ requirements.txt       # Dépendances d'exécution (PySide6)
+├─ requirements-dev.txt   # Dépendances de test (pytest, pytest-qt)
+├─ requirements-build.txt # Dépendances de construction (PyInstaller)
+├─ README.md              # Documentation française
+├─ README.en.md           # Documentation anglaise
+├─ README.ar.md           # Documentation arabe
+├─ LICENSE                # Licence MIT
+├─ .gitignore             # Fichiers exclus du dépôt
+├─ .gitattributes         # Normalisation des fins de ligne
 └─ .github/
    └─ workflows/
-      └─ ci.yml        # CI : compilation + test de fumée hors écran
+      ├─ ci.yml           # CI : compilation + tests hors écran
+      └─ build.yml        # Exécutables Windows/Linux/macOS + release
 ```
 
 ## Limites
@@ -211,7 +266,7 @@ Les rapports de bugs et les propositions d'amélioration sont bienvenus via les 
 
 1. Créer une branche depuis `main`.
 2. Effectuer les modifications en respectant le style du projet.
-3. Vérifier que l'application se lance (`python stop_watch.py`).
+3. Vérifier que l'application se lance (`python stop_watch.py`) et que les tests passent (`python -m pytest -q`).
 4. Ouvrir une pull request en décrivant le changement.
 
 ## Licence

@@ -1,0 +1,4 @@
+# Dépendances pour construire l'exécutable autonome
+-r requirements.txt
+
+pyinstaller>=6.11
