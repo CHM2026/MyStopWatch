@@ -69,6 +69,51 @@ python stop_watch.py
 python .\stop_watch.py
 ```
 
+## نسخ تنفيذية جاهزة
+
+تُبنى الملفات التنفيذية لـ Windows وLinux وmacOS تلقائيًا عبر GitHub Actions.
+
+- **الإصدار المنشور**: نزّل الأرشيف المناسب لنظامك من قسم [Releases](https://github.com/CHM2026/MyStopWatch/releases).
+- **أحدث نسخة تطويرية**: تبويب [Actions](https://github.com/CHM2026/MyStopWatch/actions/workflows/build.yml) ← آخر تشغيل ← المخرجات `MyStopWatch-windows-latest` أو `MyStopWatch-ubuntu-latest` أو `MyStopWatch-macos-latest`.
+
+لا حاجة إلى تثبيت Python: فك ضغط الأرشيف ثم شغّل `MyStopWatch` (`MyStopWatch.exe` على Windows).
+
+> الملفات التنفيذية غير موقّعة رقميًا. قد يعرض Windows SmartScreen أو macOS Gatekeeper تحذيرًا؛ يجب السماح للتطبيق صراحةً.
+
+## الاختبارات
+
+تغطي مجموعة الاختبارات المنطق (التنسيق، تحليل الإدخال)، والمؤقت (البدء، الإيقاف المؤقت، التوقف عند الهدف، تأكيد الإغلاق)، والواجهة (الوضع المدمج، الثيمات، حفظ التفضيلات). تعمل الاختبارات بدون شاشة، دون أي نافذة مرئية.
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+على Linux بدون شاشة:
+
+```bash
+QT_QPA_PLATFORM=offscreen python -m pytest -q
+```
+
+## بناء الملف التنفيذي
+
+يلفّ السكربت `build.py` أداة PyInstaller بالخيارات المناسبة (نافذة بدون وحدة تحكم، وتضمين `themes/` و`beep.wav`):
+
+```bash
+pip install -r requirements-build.txt
+python build.py
+```
+
+تُكتب النتيجة في `dist/`:
+
+| الخيار | النتيجة |
+| --- | --- |
+| *(بدون)* | ملف واحد `dist/MyStopWatch.exe` (Windows) أو `dist/MyStopWatch` (Linux/macOS) |
+| `--onedir` | مجلد مستقل، بدء تشغيل أسرع |
+| `--console` | الاحتفاظ بوحدة التحكم لأغراض التصحيح |
+
+يجب بناء الملف التنفيذي على النظام المستهدف: لا يمكن إنتاج ملف Windows من Linux والعكس صحيح. يتولى سير العمل `.github/workflows/build.yml` بناء المنصات الثلاث.
+
 ## الاستخدام
 
 ### الواجهة
@@ -97,7 +142,7 @@ python .\stop_watch.py
 يُفعّل الوضع المدمج من القائمة. تُبقى النافذة تلقائيًا داخل مساحة الشاشة المتاحة عند تغيّر حجمها.
 
 | الحالة | الحجم | حقل الإدخال `mm:ss` |
-|---|---|---|
+| --- | --- | --- |
 | ساعة الإيقاف متوقفة قبل البدء | `300×145` | ظاهر (الوقت المستهدف) |
 | ساعة الإيقاف تعمل أو متوقفة مؤقتًا | `280×82` | مخفي |
 | العد التنازلي | `300×145` | ظاهر |
@@ -116,7 +161,7 @@ python .\stop_watch.py
 ## اختصارات لوحة المفاتيح
 
 | المفتاح | الإجراء |
-|---|---|
+| --- | --- |
 | `Space` | بدء / إيقاف مؤقت |
 | `R` | إعادة الضبط |
 | `M` | تبديل الوضع (ساعة إيقاف ↔ عد تنازلي) |
@@ -149,30 +194,22 @@ python .\stop_watch.py
 
 ```text
 MyStopWatch/
-├─ stop_watch.py          # التطبيق (الواجهة، المنطق، الثيمات، الإعدادات)
-├─ beep.wav               # صوت النهاية (اختياري لكنه مُستحسن)
-├─ build.py               # بناء الملف التنفيذي (PyInstaller)
+├─ stop_watch.py       # التطبيق (الواجهة، المنطق، الثيمات، الإعدادات)
+├─ beep.wav            # صوت النهاية (اختياري لكنه مُستحسن)
 ├─ themes/
-│  ├─ dark.qss            # الثيم الداكن
-│  └─ light.qss           # الثيم الفاتح
-├─ tests/
-│  ├─ conftest.py         # تجهيزات مشتركة (Qt بدون شاشة، إعدادات معزولة)
-│  ├─ test_logic.py       # التنسيق، تحليل الإدخال، الموارد
-│  ├─ test_timer.py       # ساعة الإيقاف، العد التنازلي، الإغلاق
-│  └─ test_ui.py          # الوضع المدمج، الثيمات، حفظ الإعدادات
-├─ requirements.txt       # اعتماديات التشغيل (PySide6)
-├─ requirements-dev.txt   # اعتماديات الاختبار (pytest، pytest-qt)
-├─ requirements-build.txt # اعتماديات البناء (PyInstaller)
-├─ README.md              # التوثيق بالفرنسية
-├─ README.en.md           # التوثيق بالإنجليزية
-├─ README.ar.md           # التوثيق بالعربية
-├─ LICENSE                # رخصة MIT
-├─ .gitignore             # الملفات المستبعدة من المستودع
-├─ .gitattributes         # توحيد نهايات الأسطر
+│  ├─ dark.qss         # الثيم الداكن
+│  └─ light.qss        # الثيم الفاتح
+├─ requirements.txt    # اعتماديات Python (PySide6)
+├─ README.md           # التوثيق بالفرنسية
+├─ README.en.md        # التوثيق بالإنجليزية
+├─ README.ar.md        # التوثيق بالعربية
+├─ LICENSE             # رخصة MIT
+├─ .gitignore          # الملفات المستبعدة من المستودع
+├─ .gitattributes      # توحيد نهايات الأسطر
 └─ .github/
    └─ workflows/
-      ├─ ci.yml           # التكامل المستمر: ترجمة + اختبارات بدون شاشة
-      └─ build.yml        # ملفات تنفيذية لـ Windows/Linux/macOS + إصدار
+      └─ ci.yml        # التكامل المستمر: ترجمة + اختبار سريع بدون شاشة
+      └─ build.yml     # ملفات تنفيذية لأنظمة Windows/Linux/macOS + إصدار
 ```
 
 ## القيود
@@ -184,7 +221,7 @@ MyStopWatch/
 
 ### عدم صدور صوت عند انتهاء المؤقت
 
-- تأكد من وجود `beep.wav` بجوار التطبيق. في النسخة المبنية يكون مضمنًا داخل الملف التنفيذي.
+- تأكد من وجود `beep.wav` بجوار `stop_watch.py`.
 - تحقق من مستوى صوت النظام وإعدادات مخرج الصوت.
 - إذا تعذر تشغيل الملف، يستخدم التطبيق صوت التنبيه الخاص بالنظام تلقائيًا.
 
@@ -215,56 +252,13 @@ python .\stop_watch.py
 - يقتصر تحميل الصوت على الملف المحلي المتوقع (`beep.wav` في مجلد التطبيق).
 - تحقق من صحة إدخال المستخدم (`mm:ss`) وتأكيد قبل الإغلاق أثناء التشغيل.
 
-## نسخ تنفيذية جاهزة
-
-تُبنى الملفات التنفيذية لـ Windows وLinux وmacOS تلقائيًا عبر GitHub Actions.
-
-- **الإصدار المنشور**: نزّل الأرشيف المناسب لنظامك من قسم [Releases](https://github.com/CHM2026/MyStopWatch/releases).
-- **أحدث نسخة تطويرية**: تبويب [Actions](https://github.com/CHM2026/MyStopWatch/actions/workflows/build.yml) ← آخر تشغيل ← المخرجات `MyStopWatch-windows-latest` أو `MyStopWatch-ubuntu-latest` أو `MyStopWatch-macos-latest`.
-
-لا حاجة إلى تثبيت Python: فك ضغط الأرشيف ثم شغّل `MyStopWatch` (`MyStopWatch.exe` على Windows).
-
-> الملفات التنفيذية غير موقّعة رقميًا. قد يعرض Windows SmartScreen أو macOS Gatekeeper تحذيرًا؛ يجب السماح للتطبيق صراحةً.
-
-## الاختبارات
-
-تغطي مجموعة الاختبارات المنطق (التنسيق، تحليل الإدخال)، والمؤقت (البدء، الإيقاف المؤقت، التوقف عند الهدف، تأكيد الإغلاق)، والواجهة (الوضع المدمج، الثيمات، حفظ التفضيلات). تعمل الاختبارات بدون شاشة، دون أي نافذة مرئية.
-
-```bash
-pip install -r requirements-dev.txt
-python -m pytest -q
-```
-
-تفرض الاختبارات منصة Qt ‏`offscreen` تلقائيًا: لا تُفتح أي نافذة ولا حاجة إلى خادم رسومي. لاستخدام منصة أخرى، عيّن `QT_QPA_PLATFORM` قبل تشغيل `pytest`.
-
-لا تُمس ملفات الإعدادات مطلقًا: يعمل كل اختبار في مجلد مؤقت معزول.
-
-## بناء الملف التنفيذي
-
-يلفّ السكربت `build.py` أداة PyInstaller بالخيارات المناسبة (نافذة بدون وحدة تحكم، وتضمين `themes/` و`beep.wav`):
-
-```bash
-pip install -r requirements-build.txt
-python build.py
-```
-
-تُكتب النتيجة في `dist/`:
-
-| الخيار | النتيجة |
-| --- | --- |
-| *(بدون)* | ملف واحد `dist/MyStopWatch.exe` (Windows) أو `dist/MyStopWatch` (Linux/macOS) |
-| `--onedir` | مجلد مستقل، بدء تشغيل أسرع |
-| `--console` | الاحتفاظ بوحدة التحكم لأغراض التصحيح |
-
-يجب بناء الملف التنفيذي على النظام المستهدف: لا يمكن إنتاج ملف Windows من Linux والعكس صحيح. يتولى سير العمل `.github/workflows/build.yml` بناء المنصات الثلاث.
-
 ## المساهمة
 
 نرحّب بتقارير الأخطاء والاقتراحات عبر Issues على GitHub. للمساهمة:
 
 1. أنشئ فرعًا من `main`.
 2. نفّذ التعديلات مع احترام أسلوب المشروع.
-3. تأكد من أن التطبيق يعمل (`python stop_watch.py`) وأن الاختبارات تنجح (`python -m pytest -q`).
+3. تأكد من أن التطبيق يعمل (`python stop_watch.py`).
 4. افتح Pull Request مع وصف التغيير.
 
 ## الترخيص
