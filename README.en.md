@@ -69,51 +69,6 @@ On Windows (with the virtual environment activated):
 python .\stop_watch.py
 ```
 
-## Prebuilt executables
-
-Windows, Linux and macOS binaries are built automatically by GitHub Actions.
-
-- **Released version**: download the archive for your system from the [Releases](https://github.com/CHM2026/MyStopWatch/releases) section.
-- **Latest development build**: [Actions](https://github.com/CHM2026/MyStopWatch/actions/workflows/build.yml) tab → latest run → `MyStopWatch-windows-latest`, `MyStopWatch-ubuntu-latest` or `MyStopWatch-macos-latest` artifacts.
-
-No Python installation is required: unzip the archive and run `MyStopWatch` (`MyStopWatch.exe` on Windows).
-
-> The executables are not code-signed. Windows SmartScreen or macOS Gatekeeper may show a warning; you must explicitly allow the application.
-
-## Tests
-
-The test suite covers the logic (formatting, input parsing), the timer (start, pause, stop at target, close confirmation) and the UI (compact mode, themes, preference persistence). Tests run offscreen, without any visible window.
-
-```bash
-pip install -r requirements-dev.txt
-python -m pytest -q
-```
-
-On Linux without a display:
-
-```bash
-QT_QPA_PLATFORM=offscreen python -m pytest -q
-```
-
-## Building the executable
-
-The `build.py` script wraps PyInstaller with the right options (no console window, `themes/` and `beep.wav` bundled):
-
-```bash
-pip install -r requirements-build.txt
-python build.py
-```
-
-The result is written to `dist/`:
-
-| Option | Result |
-| --- | --- |
-| *(none)* | Single file `dist/MyStopWatch.exe` (Windows) or `dist/MyStopWatch` (Linux/macOS) |
-| `--onedir` | Standalone folder, faster startup |
-| `--console` | Keeps the console for debugging |
-
-The executable must be built on the target system: a Windows binary cannot be produced from Linux, and vice versa. The `.github/workflows/build.yml` workflow handles all three platforms.
-
 ## Usage
 
 ### Interface
@@ -259,6 +214,49 @@ python .\stop_watch.py
 - No use of `eval` or `exec`.
 - Audio loading is restricted to the expected local file (`beep.wav` in the application folder).
 - User input validation (`mm:ss`) and confirmation before closing while running.
+
+## Prebuilt executables
+
+Windows, Linux and macOS binaries are built automatically by GitHub Actions.
+
+- **Released version**: download the archive for your system from the [Releases](https://github.com/CHM2026/MyStopWatch/releases) section.
+- **Latest development build**: [Actions](https://github.com/CHM2026/MyStopWatch/actions/workflows/build.yml) tab → latest run → `MyStopWatch-windows-latest`, `MyStopWatch-ubuntu-latest` or `MyStopWatch-macos-latest` artifacts.
+
+No Python installation is required: unzip the archive and run `MyStopWatch` (`MyStopWatch.exe` on Windows).
+
+> The executables are not code-signed. Windows SmartScreen or macOS Gatekeeper may show a warning; you must explicitly allow the application.
+
+## Tests
+
+The test suite covers the logic (formatting, input parsing), the timer (start, pause, stop at target, close confirmation) and the UI (compact mode, themes, preference persistence). Tests run offscreen, without any visible window.
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+The tests force the Qt `offscreen` platform automatically: no window opens and no graphical server is required. To use another platform, set `QT_QPA_PLATFORM` before running `pytest`.
+
+Preference files are never touched: each test works in an isolated temporary directory.
+
+## Building the executable
+
+The `build.py` script wraps PyInstaller with the right options (no console window, `themes/` and `beep.wav` bundled):
+
+```bash
+pip install -r requirements-build.txt
+python build.py
+```
+
+The result is written to `dist/`:
+
+| Option | Result |
+| --- | --- |
+| *(none)* | Single file `dist/MyStopWatch.exe` (Windows) or `dist/MyStopWatch` (Linux/macOS) |
+| `--onedir` | Standalone folder, faster startup |
+| `--console` | Keeps the console for debugging |
+
+The executable must be built on the target system: a Windows binary cannot be produced from Linux, and vice versa. The `.github/workflows/build.yml` workflow handles all three platforms.
 
 ## Contributing
 

@@ -69,51 +69,6 @@ Sous Windows (environnement virtuel activé) :
 python .\stop_watch.py
 ```
 
-## Exécutables précompilés
-
-Les binaires Windows, Linux et macOS sont construits automatiquement par GitHub Actions.
-
-- **Version publiée** : télécharger l'archive correspondant à votre système dans la section [Releases](https://github.com/CHM2026/MyStopWatch/releases).
-- **Dernière version de développement** : onglet [Actions](https://github.com/CHM2026/MyStopWatch/actions/workflows/build.yml) → dernière exécution → artefacts `MyStopWatch-windows-latest`, `MyStopWatch-ubuntu-latest` ou `MyStopWatch-macos-latest`.
-
-Aucune installation de Python n'est nécessaire : décompressez l'archive et lancez `MyStopWatch` (`MyStopWatch.exe` sous Windows).
-
-> Les exécutables ne sont pas signés. Windows SmartScreen ou macOS Gatekeeper peuvent afficher un avertissement ; il faut alors autoriser explicitement l'application.
-
-## Tests
-
-La suite de tests couvre la logique (formatage, analyse des saisies), le minuteur (démarrage, pause, arrêt à l'objectif, confirmation de fermeture) et l'interface (mode compact, thèmes, persistance des préférences). Les tests s'exécutent hors écran, sans fenêtre visible.
-
-```bash
-pip install -r requirements-dev.txt
-python -m pytest -q
-```
-
-Sous Linux sans affichage :
-
-```bash
-QT_QPA_PLATFORM=offscreen python -m pytest -q
-```
-
-## Créer l'exécutable
-
-Le script `build.py` encapsule PyInstaller avec les bonnes options (fenêtre sans console, ressources `themes/` et `beep.wav` embarquées) :
-
-```bash
-pip install -r requirements-build.txt
-python build.py
-```
-
-Le résultat est écrit dans `dist/` :
-
-| Option | Résultat |
-| --- | --- |
-| *(aucune)* | Fichier unique `dist/MyStopWatch.exe` (Windows) ou `dist/MyStopWatch` (Linux/macOS) |
-| `--onedir` | Dossier autonome, démarrage plus rapide |
-| `--console` | Conserve la console pour le débogage |
-
-L'exécutable doit être construit sur le système cible : un binaire Windows ne peut pas être produit depuis Linux, et inversement. Le workflow `.github/workflows/build.yml` s'en charge pour les trois plateformes.
-
 ## Utilisation
 
 ### Interface
@@ -229,7 +184,7 @@ MyStopWatch/
 
 ### Aucun son à la fin
 
-- Vérifier que `beep.wav` se trouve bien à côté de `stop_watch.py`.
+- Vérifier que `beep.wav` se trouve bien à côté de l'application. Dans une version empaquetée, il est intégré à l'exécutable.
 - Vérifier le volume système et la sortie audio.
 - Si le fichier ne peut pas être lu, l'application utilise automatiquement le bip système.
 
@@ -259,6 +214,49 @@ python .\stop_watch.py
 - Aucun usage de `eval` ou `exec`.
 - Chargement audio limité au fichier local attendu (`beep.wav` du dossier de l'application).
 - Validation des saisies utilisateur (`mm:ss`) et confirmation avant fermeture pendant une course.
+
+## Exécutables précompilés
+
+Les binaires Windows, Linux et macOS sont construits automatiquement par GitHub Actions.
+
+- **Version publiée** : télécharger l'archive correspondant à votre système dans la section [Releases](https://github.com/CHM2026/MyStopWatch/releases).
+- **Dernière version de développement** : onglet [Actions](https://github.com/CHM2026/MyStopWatch/actions/workflows/build.yml) → dernière exécution → artefacts `MyStopWatch-windows-latest`, `MyStopWatch-ubuntu-latest` ou `MyStopWatch-macos-latest`.
+
+Aucune installation de Python n'est nécessaire : décompressez l'archive et lancez `MyStopWatch` (`MyStopWatch.exe` sous Windows).
+
+> Les exécutables ne sont pas signés. Windows SmartScreen ou macOS Gatekeeper peuvent afficher un avertissement ; il faut alors autoriser explicitement l'application.
+
+## Tests
+
+La suite de tests couvre la logique (formatage, analyse des saisies), le minuteur (démarrage, pause, arrêt à l'objectif, confirmation de fermeture) et l'interface (mode compact, thèmes, persistance des préférences). Les tests s'exécutent hors écran, sans fenêtre visible.
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+Les tests forcent automatiquement la plateforme Qt `offscreen` : aucune fenêtre ne s'ouvre et aucun serveur graphique n'est requis. Pour utiliser une autre plateforme, définissez `QT_QPA_PLATFORM` avant de lancer `pytest`.
+
+Les fichiers de préférences ne sont jamais touchés : chaque test travaille dans un dossier temporaire isolé.
+
+## Créer l'exécutable
+
+Le script `build.py` encapsule PyInstaller avec les bonnes options (fenêtre sans console, ressources `themes/` et `beep.wav` embarquées) :
+
+```bash
+pip install -r requirements-build.txt
+python build.py
+```
+
+Le résultat est écrit dans `dist/` :
+
+| Option | Résultat |
+| --- | --- |
+| *(aucune)* | Fichier unique `dist/MyStopWatch.exe` (Windows) ou `dist/MyStopWatch` (Linux/macOS) |
+| `--onedir` | Dossier autonome, démarrage plus rapide |
+| `--console` | Conserve la console pour le débogage |
+
+L'exécutable doit être construit sur le système cible : un binaire Windows ne peut pas être produit depuis Linux, et inversement. Le workflow `.github/workflows/build.yml` s'en charge pour les trois plateformes.
 
 ## Contribuer
 

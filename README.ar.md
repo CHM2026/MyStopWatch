@@ -69,51 +69,6 @@ python stop_watch.py
 python .\stop_watch.py
 ```
 
-## نسخ تنفيذية جاهزة
-
-تُبنى الملفات التنفيذية لـ Windows وLinux وmacOS تلقائيًا عبر GitHub Actions.
-
-- **الإصدار المنشور**: نزّل الأرشيف المناسب لنظامك من قسم [Releases](https://github.com/CHM2026/MyStopWatch/releases).
-- **أحدث نسخة تطويرية**: تبويب [Actions](https://github.com/CHM2026/MyStopWatch/actions/workflows/build.yml) ← آخر تشغيل ← المخرجات `MyStopWatch-windows-latest` أو `MyStopWatch-ubuntu-latest` أو `MyStopWatch-macos-latest`.
-
-لا حاجة إلى تثبيت Python: فك ضغط الأرشيف ثم شغّل `MyStopWatch` (`MyStopWatch.exe` على Windows).
-
-> الملفات التنفيذية غير موقّعة رقميًا. قد يعرض Windows SmartScreen أو macOS Gatekeeper تحذيرًا؛ يجب السماح للتطبيق صراحةً.
-
-## الاختبارات
-
-تغطي مجموعة الاختبارات المنطق (التنسيق، تحليل الإدخال)، والمؤقت (البدء، الإيقاف المؤقت، التوقف عند الهدف، تأكيد الإغلاق)، والواجهة (الوضع المدمج، الثيمات، حفظ التفضيلات). تعمل الاختبارات بدون شاشة، دون أي نافذة مرئية.
-
-```bash
-pip install -r requirements-dev.txt
-python -m pytest -q
-```
-
-على Linux بدون شاشة:
-
-```bash
-QT_QPA_PLATFORM=offscreen python -m pytest -q
-```
-
-## بناء الملف التنفيذي
-
-يلفّ السكربت `build.py` أداة PyInstaller بالخيارات المناسبة (نافذة بدون وحدة تحكم، وتضمين `themes/` و`beep.wav`):
-
-```bash
-pip install -r requirements-build.txt
-python build.py
-```
-
-تُكتب النتيجة في `dist/`:
-
-| الخيار | النتيجة |
-| --- | --- |
-| *(بدون)* | ملف واحد `dist/MyStopWatch.exe` (Windows) أو `dist/MyStopWatch` (Linux/macOS) |
-| `--onedir` | مجلد مستقل، بدء تشغيل أسرع |
-| `--console` | الاحتفاظ بوحدة التحكم لأغراض التصحيح |
-
-يجب بناء الملف التنفيذي على النظام المستهدف: لا يمكن إنتاج ملف Windows من Linux والعكس صحيح. يتولى سير العمل `.github/workflows/build.yml` بناء المنصات الثلاث.
-
 ## الاستخدام
 
 ### الواجهة
@@ -259,6 +214,49 @@ python .\stop_watch.py
 - لا يُستخدم `eval` أو `exec`.
 - يقتصر تحميل الصوت على الملف المحلي المتوقع (`beep.wav` في مجلد التطبيق).
 - تحقق من صحة إدخال المستخدم (`mm:ss`) وتأكيد قبل الإغلاق أثناء التشغيل.
+
+## نسخ تنفيذية جاهزة
+
+تُبنى الملفات التنفيذية لـ Windows وLinux وmacOS تلقائيًا عبر GitHub Actions.
+
+- **الإصدار المنشور**: نزّل الأرشيف المناسب لنظامك من قسم [Releases](https://github.com/CHM2026/MyStopWatch/releases).
+- **أحدث نسخة تطويرية**: تبويب [Actions](https://github.com/CHM2026/MyStopWatch/actions/workflows/build.yml) ← آخر تشغيل ← المخرجات `MyStopWatch-windows-latest` أو `MyStopWatch-ubuntu-latest` أو `MyStopWatch-macos-latest`.
+
+لا حاجة إلى تثبيت Python: فك ضغط الأرشيف ثم شغّل `MyStopWatch` (`MyStopWatch.exe` على Windows).
+
+> الملفات التنفيذية غير موقّعة رقميًا. قد يعرض Windows SmartScreen أو macOS Gatekeeper تحذيرًا؛ يجب السماح للتطبيق صراحةً.
+
+## الاختبارات
+
+تغطي مجموعة الاختبارات المنطق (التنسيق، تحليل الإدخال)، والمؤقت (البدء، الإيقاف المؤقت، التوقف عند الهدف، تأكيد الإغلاق)، والواجهة (الوضع المدمج، الثيمات، حفظ التفضيلات). تعمل الاختبارات بدون شاشة، دون أي نافذة مرئية.
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+تفرض الاختبارات منصة Qt ‏`offscreen` تلقائيًا: لا تُفتح أي نافذة ولا حاجة إلى خادم رسومي. لاستخدام منصة أخرى، عيّن `QT_QPA_PLATFORM` قبل تشغيل `pytest`.
+
+لا تُمس ملفات الإعدادات مطلقًا: يعمل كل اختبار في مجلد مؤقت معزول.
+
+## بناء الملف التنفيذي
+
+يلفّ السكربت `build.py` أداة PyInstaller بالخيارات المناسبة (نافذة بدون وحدة تحكم، وتضمين `themes/` و`beep.wav`):
+
+```bash
+pip install -r requirements-build.txt
+python build.py
+```
+
+تُكتب النتيجة في `dist/`:
+
+| الخيار | النتيجة |
+| --- | --- |
+| *(بدون)* | ملف واحد `dist/MyStopWatch.exe` (Windows) أو `dist/MyStopWatch` (Linux/macOS) |
+| `--onedir` | مجلد مستقل، بدء تشغيل أسرع |
+| `--console` | الاحتفاظ بوحدة التحكم لأغراض التصحيح |
+
+يجب بناء الملف التنفيذي على النظام المستهدف: لا يمكن إنتاج ملف Windows من Linux والعكس صحيح. يتولى سير العمل `.github/workflows/build.yml` بناء المنصات الثلاث.
 
 ## المساهمة
 
