@@ -45,7 +45,7 @@ jobs:
           python -m pip install -r requirements-dev.txt
 
       - name: Compile
-        run: python -m py_compile stop_watch.py
+        run: python -m py_compile stop_watch.py i18n.py build.py
 
       - name: Run tests (offscreen)
         env:

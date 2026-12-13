@@ -12,6 +12,7 @@ from PySide6.QtCore import (
     QEasingCurve,
     QElapsedTimer,
     QEvent,
+    QLocale,
     QObject,
     QPoint,
     QPropertyAnimation,
@@ -21,7 +22,17 @@ from PySide6.QtCore import (
     QUrl,
     Qt,
 )
-from PySide6.QtGui import QAction, QCloseEvent, QFont, QKeyEvent, QKeySequence, QMouseEvent, QResizeEvent
+from PySide6.QtGui import (
+    QAction,
+    QActionGroup,
+    QCloseEvent,
+    QFont,
+    QIcon,
+    QKeyEvent,
+    QKeySequence,
+    QMouseEvent,
+    QResizeEvent,
+)
 from PySide6.QtWidgets import (
     QApplication,
     QHBoxLayout,
@@ -43,9 +54,13 @@ try:
 except Exception:
     _SoundEffectClass = None
 
+import i18n
 
-APP_TITLE = "Chronomètre"
-APP_VERSION = "1.2.0"
+
+# Nom utilisé pour le dossier de configuration : conservé même si l'interface
+# change de langue, afin de ne pas déplacer les préférences existantes.
+APP_NAME = "Chronomètre"
+APP_VERSION = "1.3.0"
 ORG_NAME = "MyStopWatch"
 
 
@@ -61,6 +76,8 @@ def _app_directories() -> tuple[Path, Path]:
 
 APP_DIR, RESOURCE_DIR = _app_directories()
 THEMES_FOLDER = RESOURCE_DIR / "themes"
+ASSETS_FOLDER = RESOURCE_DIR / "assets"
+ICON_FILE = ASSETS_FOLDER / "icon.png"
 BEEP_FILE = RESOURCE_DIR / "beep.wav"
 SETTINGS_FILE = APP_DIR / "settings.ini"
 MAX_MINUTES = 99
@@ -77,9 +94,16 @@ class ChronoFutur(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
 
-        self.setWindowTitle(APP_TITLE)
+        # --- Langue (chargée avant la construction de l'interface) ---
+        self.language = self._initial_language()
+
+        self.setWindowTitle(self._t("app_title"))
         self.setWindowFlag(Qt.WindowType.FramelessWindowHint, True)
         self.setMinimumSize(420, 155)
+
+        icon = load_app_icon()
+        if not icon.isNull():
+            self.setWindowIcon(icon)
 
         # --- État ---
         self.elapsed_ms = 0
@@ -93,6 +117,8 @@ class ChronoFutur(QMainWindow):
         self.current_theme = "dark"
         self.always_on_top = False
         self.compact_mode = False
+        self._status_key = "status_ready"
+        self._status_values: dict[str, Any] = {}
         self._drag_pos: QPoint | None = None
         self._lcd_press_pos: QPoint | None = None
         self._lcd_dragging = False
@@ -117,19 +143,21 @@ class ChronoFutur(QMainWindow):
         self.lcd.setMinimumHeight(56)
         self.lcd.setMaximumHeight(64)
         self.lcd.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.lcd.setToolTip("Cliquer pour démarrer ou mettre en pause")
+        self.lcd.setToolTip(self._t("lcd_tooltip"))
         self.lcd.installEventFilter(self)
 
-        self.input_label = QLabel("Temps (mm:ss) :", central)
+        self.input_label = QLabel(self._t("input_label"), central)
         self.input_time = QLineEdit(central)
-        self.input_time.setPlaceholderText("ex : 01:30")
+        self.input_time.setPlaceholderText(self._t("input_placeholder"))
         self.input_time.setInputMask("00:00;_")
         self.input_time.setMaxLength(5)
+        # Le masque numérique reste lu de gauche à droite, même en interface RTL.
+        self.input_time.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
         self.input_time.textChanged.connect(self.on_countdown_text_changed)
         self.input_time.returnPressed.connect(self.toggle_start_pause)
         self.input_time.installEventFilter(self)
 
-        self.status_label = QLabel("Prêt.", central)
+        self.status_label = QLabel(self._t("status_ready"), central)
         self.status_label.setObjectName("statusLabel")
         self.status_label.setWordWrap(True)
 
@@ -157,7 +185,7 @@ class ChronoFutur(QMainWindow):
         # Poignée de redimensionnement (fenêtre sans cadre), masquée en mode compact.
         self.size_grip = QSizeGrip(central)
         self.size_grip.setFixedSize(16, 16)
-        self.size_grip.setToolTip("Redimensionner")
+        self.size_grip.setToolTip(self._t("grip_tooltip"))
 
         # --- Son (optionnel) ---
         self.sound = self._init_sound()
@@ -177,56 +205,84 @@ class ChronoFutur(QMainWindow):
         self.setFont(font)
 
         self._load_settings()
+        self._apply_layout_direction()
         self._apply_style()
+        self._retranslate()
         self._sync_controls()
 
     # ---------------- UI ----------------
+    def _t(self, key: str, **values: object) -> str:
+        """Texte traduit dans la langue courante."""
+        return i18n.translate(self.language, key, **values)
+
     def _build_menu(self, parent: QWidget) -> None:
         menu = QMenu(parent)
+        self.menu = menu
 
-        self.action_start_pause = QAction("Démarrer", self)
+        self.action_start_pause = QAction(self)
         self.action_start_pause.triggered.connect(self.toggle_start_pause)
         menu.addAction(self.action_start_pause)
 
-        self.action_reset = QAction("Réinitialiser", self)
+        self.action_reset = QAction(self)
         self.action_reset.triggered.connect(self.reset)
         menu.addAction(self.action_reset)
 
         menu.addSeparator()
 
-        self.action_toggle_mode = QAction("Passer en mode Compte à rebours", self)
+        self.action_toggle_mode = QAction(self)
         self.action_toggle_mode.triggered.connect(self.toggle_mode)
         menu.addAction(self.action_toggle_mode)
 
-        self.action_toggle_theme = QAction("Passer en thème clair", self)
+        self.action_toggle_theme = QAction(self)
         self.action_toggle_theme.triggered.connect(self.toggle_theme)
         menu.addAction(self.action_toggle_theme)
 
-        self.action_always_on_top = QAction("Toujours visible", self)
+        # Sous-menu des langues : chaque nom est écrit dans sa propre langue.
+        self.action_language = QAction(self)
+        self.language_menu = QMenu(parent)
+        self.language_menu.setObjectName("languageMenu")
+        self.action_language.setMenu(self.language_menu)
+        menu.addAction(self.action_language)
+
+        self.language_group = QActionGroup(self)
+        self.language_group.setExclusive(True)
+        self.language_actions: dict[str, QAction] = {}
+        for code in i18n.LANGUAGES:
+            action = QAction(i18n.LANGUAGE_NAMES[code], self)
+            action.setCheckable(True)
+            action.setData(code)
+            action.triggered.connect(lambda _checked=False, c=code: self.set_language(c))
+            self.language_group.addAction(action)
+            self.language_menu.addAction(action)
+            self.language_actions[code] = action
+
+        menu.addSeparator()
+
+        self.action_always_on_top = QAction(self)
         self.action_always_on_top.setCheckable(True)
         self.action_always_on_top.triggered.connect(self.toggle_always_on_top)
         menu.addAction(self.action_always_on_top)
 
-        self.action_compact_mode = QAction("Mode compact", self)
+        self.action_compact_mode = QAction(self)
         self.action_compact_mode.setCheckable(True)
         self.action_compact_mode.triggered.connect(self.toggle_compact_mode)
         menu.addAction(self.action_compact_mode)
 
         menu.addSeparator()
 
-        action_minimize = QAction("Réduire", self)
-        action_minimize.triggered.connect(self.showMinimized)
-        menu.addAction(action_minimize)
+        self.action_minimize = QAction(self)
+        self.action_minimize.triggered.connect(self.showMinimized)
+        menu.addAction(self.action_minimize)
 
-        action_quit = QAction("Quitter", self)
-        action_quit.triggered.connect(self.close)
-        menu.addAction(action_quit)
+        self.action_quit = QAction(self)
+        self.action_quit.triggered.connect(self.close)
+        menu.addAction(self.action_quit)
 
         # Raccourcis clavier (rattachés à la fenêtre pour fonctionner menu fermé)
         self.action_start_pause.setShortcut(QKeySequence(Qt.Key.Key_Space))
         self.action_reset.setShortcut(QKeySequence("R"))
         self.action_toggle_mode.setShortcut(QKeySequence("M"))
-        action_quit.setShortcut(QKeySequence(Qt.Key.Key_Escape))
+        self.action_quit.setShortcut(QKeySequence(Qt.Key.Key_Escape))
         self.addActions([
             self.action_start_pause,
             self.action_reset,
@@ -234,19 +290,62 @@ class ChronoFutur(QMainWindow):
             self.action_toggle_theme,
             self.action_always_on_top,
             self.action_compact_mode,
-            action_quit,
+            self.action_quit,
         ])
 
         self.menu_button = QToolButton(parent)
         self.menu_button.setObjectName("menuButton")
         self.menu_button.setText("⋮")
-        self.menu_button.setToolTip("Menu")
-        self.menu_button.setAccessibleName("Menu")
+        self.menu_button.setToolTip(self._t("menu_tooltip"))
+        self.menu_button.setAccessibleName(self._t("menu_tooltip"))
         self.menu_button.setAutoRaise(True)
         self.menu_button.setFixedSize(28, 28)
         self.menu_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.menu_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self.menu_button.setMenu(menu)
+
+    def _retranslate(self) -> None:
+        """Applique la langue courante à tous les textes visibles."""
+        self.setWindowTitle(self._t("app_title"))
+        app = QApplication.instance()
+        if app is not None:
+            # Nom affiché par le système (barre des tâches, gestionnaire de fenêtres).
+            app.setApplicationDisplayName(self._t("app_title"))
+        self.lcd.setToolTip(self._t("lcd_tooltip"))
+        self.input_label.setText(self._t("input_label"))
+        self.input_time.setPlaceholderText(self._t("input_placeholder"))
+        self.status_label.setText(i18n.translate(self.language, self._status_key, **self._status_values))
+        self.size_grip.setToolTip(self._t("grip_tooltip"))
+        self.menu_button.setToolTip(self._t("menu_tooltip"))
+        self.menu_button.setAccessibleName(self._t("menu_tooltip"))
+        self.action_language.setText(self._t("action_language"))
+        self.action_reset.setText(self._t("action_reset"))
+        self.action_always_on_top.setText(self._t("action_always_on_top"))
+        self.action_compact_mode.setText(self._t("action_compact"))
+        self.action_minimize.setText(self._t("action_minimize"))
+        self.action_quit.setText(self._t("action_quit"))
+        for code, action in self.language_actions.items():
+            action.setChecked(code == self.language)
+        self._sync_action_labels()
+        self._sync_controls()
+
+    def _apply_layout_direction(self) -> None:
+        """Passe l'interface en droite-à-gauche pour l'arabe."""
+        direction = Qt.LayoutDirection.RightToLeft if i18n.is_rtl(self.language) else Qt.LayoutDirection.LeftToRight
+        self.setLayoutDirection(direction)
+        # Chiffres et masque mm:ss toujours en lecture gauche-droite.
+        self.input_time.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
+        self.lcd.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
+
+    def set_language(self, code: str) -> None:
+        """Change la langue de l'interface et mémorise le choix."""
+        language = i18n.normalize_language(code)
+        if language == self.language:
+            return
+        self.language = language
+        self._apply_layout_direction()
+        self._retranslate()
+        self._save_settings()
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         if watched is self.input_time and isinstance(event, QKeyEvent) and event.type() == QEvent.Type.KeyPress:
@@ -320,11 +419,11 @@ class ChronoFutur(QMainWindow):
     def _sync_action_labels(self) -> None:
         if hasattr(self, "action_toggle_theme"):
             self.action_toggle_theme.setText(
-                "Passer en thème clair" if self.current_theme == "dark" else "Passer en thème sombre"
+                self._t("action_theme_to_light") if self.current_theme == "dark" else self._t("action_theme_to_dark")
             )
         if hasattr(self, "action_toggle_mode"):
             self.action_toggle_mode.setText(
-                "Passer en mode Compte à rebours" if not self.mode_countdown else "Passer en mode Chrono"
+                self._t("action_mode_to_countdown") if not self.mode_countdown else self._t("action_mode_to_chrono")
             )
         if hasattr(self, "action_always_on_top"):
             self.action_always_on_top.setChecked(self.always_on_top)
@@ -354,8 +453,11 @@ class ChronoFutur(QMainWindow):
         except Exception:
             return None
 
-    def _set_status(self, message: str) -> None:
-        self.status_label.setText(message)
+    def _set_status(self, status_key: str, **values: object) -> None:
+        """Affiche un message d'état traduit (clé + valeurs éventuelles)."""
+        self._status_key = status_key
+        self._status_values = values
+        self.status_label.setText(self._t(status_key, **values))
 
     def _sync_controls(self) -> None:
         running = self.timer.isActive()
@@ -373,7 +475,7 @@ class ChronoFutur(QMainWindow):
         can_reset = running or has_progress or input_valid
 
         if hasattr(self, "action_start_pause"):
-            self.action_start_pause.setText("Pause" if running else "Démarrer")
+            self.action_start_pause.setText(self._t("action_pause") if running else self._t("action_start"))
             self.action_start_pause.setEnabled(True)
         if hasattr(self, "action_reset"):
             # Désactiver Réinitialiser tant que la saisie n'est pas validée (sauf compteur en cours/en pause).
@@ -388,6 +490,16 @@ class ChronoFutur(QMainWindow):
     def _is_input_valid(self) -> bool:
         parsed = self.parse_countdown()
         return parsed is not None and parsed > 0
+
+    def _initial_language(self) -> str:
+        """Langue enregistrée, sinon langue du système, sinon français."""
+        try:
+            saved = self._settings().value("language", "", type=str)
+        except Exception:
+            saved = ""
+        if saved in i18n.LANGUAGES:
+            return saved
+        return system_language()
 
     def _settings_path(self) -> Path:
         """Emplacement portable des préférences (dossier de config utilisateur)."""
@@ -437,11 +549,12 @@ class ChronoFutur(QMainWindow):
                 self._ensure_on_screen()
 
         if self.mode_countdown:
-            self._set_status("Mode minuteur : entrez un temps puis Démarrer.")
+            self._set_status("status_countdown_ready")
 
     def _save_settings(self) -> None:
         settings = self._settings()
         settings.setValue("theme", self.current_theme)
+        settings.setValue("language", self.language)
         settings.setValue("mode_countdown", self.mode_countdown)
         settings.setValue("always_on_top", self.always_on_top)
         settings.setValue("compact_mode", self.compact_mode)
@@ -539,11 +652,7 @@ class ChronoFutur(QMainWindow):
         self.mode_countdown = not self.mode_countdown
         self._sync_action_labels()
         self.reset()
-        self._set_status(
-            "Mode minuteur : entrez un temps puis Démarrer."
-            if self.mode_countdown
-            else "Mode chronomètre : entrez un temps cible (optionnel) puis Démarrer."
-        )
+        self._set_status("status_countdown_ready" if self.mode_countdown else "status_chrono_ready")
         self._save_settings()
 
     def toggle_start_pause(self) -> None:
@@ -562,24 +671,24 @@ class ChronoFutur(QMainWindow):
                 if parsed_ms is None:
                     self._set_input_invalid(True)
                     self.input_time.setFocus()
-                    self._set_status("Format invalide. Utilisez mm:ss (ex. 01:30).")
+                    self._set_status("status_invalid_format")
                     return
                 if parsed_ms <= 0:
                     self._set_input_invalid(True)
                     self.input_time.setFocus()
-                    self._set_status("Le temps doit être supérieur à 00:00.")
+                    self._set_status("status_must_be_positive")
                     return
                 self._set_input_invalid(False)
                 self.countdown_ms = parsed_ms
                 self.countdown_started = True
 
             if self.countdown_ms <= 0:
-                self._set_status("Minuteur terminé. Réinitialisez ou entrez un nouveau temps.")
+                self._set_status("status_timer_finished")
                 return
 
             self._countdown_origin = self.countdown_ms
             self._clock.start()
-            self._set_status("Minuteur en cours...")
+            self._set_status("status_timer_running")
         else:
             # Permet de définir un temps cible (mm:ss) en mode chrono : bip/flash à l'atteinte.
             if self.elapsed_ms == 0:
@@ -588,7 +697,7 @@ class ChronoFutur(QMainWindow):
                     if parsed_ms is None:
                         self._set_input_invalid(True)
                         self.input_time.setFocus()
-                        self._set_status("Format invalide. Utilisez mm:ss (ex. 01:30).")
+                        self._set_status("status_invalid_format")
                         return
                     self._set_input_invalid(False)
                     self.chrono_target_ms = parsed_ms if parsed_ms > 0 else None
@@ -599,9 +708,9 @@ class ChronoFutur(QMainWindow):
             self._elapsed_origin = self.elapsed_ms
             self._clock.start()
             self._set_status(
-                "Chronomètre en cours (bip à l'objectif)..."
+                "status_chrono_running_target"
                 if self.chrono_target_ms is not None and self.elapsed_ms < self.chrono_target_ms
-                else "Chronomètre en cours..."
+                else "status_chrono_running"
             )
 
         self.timer.start()
@@ -613,7 +722,7 @@ class ChronoFutur(QMainWindow):
             return
         self.update_time()  # Fige l'état exact au moment de la pause.
         self.timer.stop()
-        self._set_status("En pause.")
+        self._set_status("status_paused")
         self._sync_controls()
         self._apply_lcd_size(resize_window=self.compact_mode)
 
@@ -635,18 +744,18 @@ class ChronoFutur(QMainWindow):
         self.input_time.clear()
         self._set_input_invalid(False)
         if self.mode_countdown:
-            self._set_status("Minuteur réinitialisé." if had_progress else "Mode minuteur : entrez un temps puis Démarrer.")
+            self._set_status("status_countdown_reset" if had_progress else "status_countdown_ready")
         else:
-            self._set_status("Chronomètre réinitialisé." if had_progress else "Prêt.")
+            self._set_status("status_chrono_reset" if had_progress else "status_ready")
         self._apply_lcd_size(resize_window=self.compact_mode)
         self._sync_controls()
         if self.input_time.isVisible() and self.input_time.isEnabled():
             self.input_time.setFocus()
 
-    def _finish_run(self, status_message: str, display_text: str) -> None:
+    def _finish_run(self, status_key: str, display_text: str, **values: object) -> None:
         self.timer.stop()
         self.lcd.display(display_text)
-        self._set_status(status_message)
+        self._set_status(status_key, **values)
         self._play_sound_safe()
         self.flash()
         self._sync_controls()
@@ -658,7 +767,7 @@ class ChronoFutur(QMainWindow):
             self.countdown_ms = remaining if remaining > 0 else 0
             if self.countdown_ms == 0:
                 self.countdown_started = False
-                self._finish_run("Temps écoulé !", "00:00.00")
+                self._finish_run("status_time_up", "00:00.00")
                 return
             ms = self.countdown_ms
         else:
@@ -672,14 +781,18 @@ class ChronoFutur(QMainWindow):
                 self.elapsed_ms = target
                 self._elapsed_origin = target
                 self.chrono_target_ms = None
-                self._finish_run("Objectif atteint !", self._format_ms(self.elapsed_ms))
+                self._finish_run("status_target_reached", self._format_ms(self.elapsed_ms))
                 return
 
             # Limite d'affichage : arrêt propre à 99:59:59 (8 digits).
             if self.elapsed_ms >= MAX_DISPLAY_MS:
                 self.elapsed_ms = MAX_DISPLAY_MS
                 self._elapsed_origin = MAX_DISPLAY_MS
-                self._finish_run("Durée maximale atteinte (99:59:59).", self._format_ms(self.elapsed_ms))
+                self._finish_run(
+                    "status_max_duration",
+                    self._format_ms(self.elapsed_ms),
+                    limit=self._format_ms(MAX_DISPLAY_MS),
+                )
                 return
 
         self.lcd.display(self._format_ms(ms))
@@ -752,8 +865,8 @@ class ChronoFutur(QMainWindow):
         if self.timer.isActive():
             response = QMessageBox.warning(
                 self,
-                "Quitter l'application",
-                "Un compteur est en cours. Voulez-vous vraiment quitter ?",
+                self._t("dialog_quit_title"),
+                self._t("dialog_quit_text"),
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.No,
             )
@@ -770,10 +883,30 @@ class ChronoFutur(QMainWindow):
             event.accept()
 
 
+def system_language() -> str:
+    """Langue de l'interface déduite de la locale du système (français par défaut)."""
+    try:
+        return i18n.language_from_locale(QLocale.system().name())
+    except Exception:
+        return i18n.DEFAULT_LANGUAGE
+
+
+def load_app_icon() -> QIcon:
+    """Icône de l'application (PNG embarqué, présent aussi dans l'exécutable)."""
+    try:
+        if ICON_FILE.is_file():
+            return QIcon(str(ICON_FILE))
+    except Exception:
+        pass
+    return QIcon()
+
+
 def configure_application(app: QApplication) -> None:
-    app.setApplicationName(APP_TITLE)
+    # Nom stable (dossier de préférences) : la langue ne le modifie pas.
+    app.setApplicationName(APP_NAME)
     app.setOrganizationName(ORG_NAME)
     app.setApplicationVersion(APP_VERSION)
+    app.setWindowIcon(load_app_icon())
     # Comportement cohérent entre plateformes.
     app.setQuitOnLastWindowClosed(True)
 

@@ -1,5 +1,7 @@
 # MyStopWatch
 
+<p align="center"><img src="assets/icon.png" width="96" alt="MyStopWatch icon"></p>
+
 [Français](README.md) · [English](README.en.md) · [العربية](README.ar.md)
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
@@ -17,6 +19,8 @@
 - **End alert**: beep (`beep.wav`) and window flash, then automatic stop.
 - **Compact mode**: shrinks the window to the bare minimum to maximize the displayed time.
 - **Light and dark themes** (`themes/dark.qss`, `themes/light.qss`), dark by default.
+- **Three-language interface** — English, French and Arabic (with right-to-left layout) — switchable live and remembered.
+- **Dedicated icon** for the window, the Windows/macOS executables and the documentation.
 - **Frameless window** draggable with the mouse, with a resize grip and an "Always on top" option.
 - **Validated input**: the `Reset` action stays disabled while the time is invalid.
 - **Close confirmation** when a counter is still running.
@@ -74,7 +78,7 @@ python .\stop_watch.py
 ### Interface
 
 - The LCD display takes up most of the window.
-- The `⋮` button in the top-right corner opens the menu: start/pause, reset, switch mode, switch theme, "Always on top", compact mode, minimize, and quit.
+- The `⋮` button in the top-right corner opens the menu: start/pause, reset, switch mode, switch theme, language, "Always on top", compact mode, minimize, and quit.
 - Drag the LCD or the window background to move the window.
 - In normal mode, a grip in the bottom-right corner resizes the window.
 
@@ -109,6 +113,16 @@ In compact mode, the status label and the resize grip are hidden. The input fiel
 
 The menu switches between the **dark** theme (default) and the **light** theme. Styles are loaded from `themes/dark.qss` and `themes/light.qss`, so they can be customized without changing the code.
 
+### Languages
+
+The application is available in **English**, **French** and **Arabic**. The `Language` submenu lists each language written in its own language: `Français`, `English`, `العربية`.
+
+- On first launch, the system language is used if it is supported; otherwise French.
+- The change is immediate, without restarting, and the choice is stored in the preferences.
+- In Arabic, the whole interface switches to **right-to-left** (labels, menu, layout). The `mm:ss` input and the LCD display remain read left to right, like numbers.
+
+Translations are centralized in `i18n.py` (one entry per language and per key). To add a language, simply add its code to `LANGUAGES`, its name to `LANGUAGE_NAMES` and a translation block: the tests automatically check that every language has the same keys.
+
 ### Always on top
 
 The "Always on top" option keeps the window above other applications. The setting is remembered between launches.
@@ -135,7 +149,7 @@ To use a custom sound, replace `beep.wav` with another WAV file compatible with 
 
 ## Saved preferences
 
-Preferences (theme, mode, window size/position, compact mode, "Always on top") are stored in the system's standard configuration directory via `QStandardPaths.AppConfigLocation`.
+Preferences (theme, language, mode, window size/position, compact mode, "Always on top") are stored in the system's standard configuration directory via `QStandardPaths.AppConfigLocation`.
 
 On Windows, for example:
 
@@ -150,16 +164,24 @@ On first launch, a legacy `settings.ini` located next to the script is migrated 
 ```text
 MyStopWatch/
 ├─ stop_watch.py          # Application (UI, logic, themes, preferences)
+├─ i18n.py                # French / English / Arabic translations
 ├─ beep.wav               # End sound (optional but recommended)
 ├─ build.py               # Executable build (PyInstaller)
+├─ assets/
+│  ├─ icon.png            # 1024 px source icon (window, Linux, README)
+│  ├─ icon.ico            # Windows icon (16 to 256 px)
+│  └─ icon.icns           # macOS icon
 ├─ themes/
 │  ├─ dark.qss            # Dark theme
 │  └─ light.qss           # Light theme
 ├─ tests/
 │  ├─ conftest.py         # Shared fixtures (offscreen Qt, isolated preferences)
+│  ├─ test_i18n.py        # Translation coverage and consistency
 │  ├─ test_logic.py       # Formatting, input parsing, resources
 │  ├─ test_timer.py       # Stopwatch, countdown, close handling
-│  └─ test_ui.py          # Compact mode, themes, persistence
+│  └─ test_ui.py          # Compact mode, themes, languages, persistence
+├─ tools/
+│  └─ make_icons.py       # Regenerates assets/ (PNG, ICO, ICNS) via Pillow
 ├─ requirements.txt       # Runtime dependencies (PySide6)
 ├─ requirements-dev.txt   # Test dependencies (pytest, pytest-qt)
 ├─ requirements-build.txt # Build dependencies (PyInstaller)
@@ -228,7 +250,7 @@ No Python installation is required: unzip the archive and run `MyStopWatch` (`My
 
 ## Tests
 
-The test suite covers the logic (formatting, input parsing), the timer (start, pause, stop at target, close confirmation) and the UI (compact mode, themes, preference persistence). Tests run offscreen, without any visible window.
+The test suite covers the logic (formatting, input parsing), the timer (start, pause, stop at target, close confirmation), the UI (compact mode, themes, languages, preference persistence) and the translations (same set of keys in all three languages, no empty strings). Tests run offscreen, without any visible window.
 
 ```bash
 pip install -r requirements-dev.txt
@@ -241,7 +263,7 @@ Preference files are never touched: each test works in an isolated temporary dir
 
 ## Building the executable
 
-The `build.py` script wraps PyInstaller with the right options (no console window, `themes/` and `beep.wav` bundled):
+The `build.py` script wraps PyInstaller with the right options (no console window, `themes/`, `beep.wav` and `assets/icon.png` bundled):
 
 ```bash
 pip install -r requirements-build.txt
@@ -256,7 +278,20 @@ The result is written to `dist/`:
 | `--onedir` | Standalone folder, faster startup |
 | `--console` | Keeps the console for debugging |
 
+The executable icon is chosen automatically for the platform: `assets/icon.ico` (Windows), `assets/icon.icns` (macOS) or `assets/icon.png` (Linux).
+
 The executable must be built on the target system: a Windows binary cannot be produced from Linux, and vice versa. The `.github/workflows/build.yml` workflow handles all three platforms.
+
+## Icon
+
+The three files in `assets/` are generated from a single vector drawing (dark rounded square, blue ring and hands, dark theme palette). To regenerate them after changing the drawing:
+
+```bash
+pip install pillow
+python tools/make_icons.py
+```
+
+The script produces `icon.png` (1024 px), `icon.ico` (16 to 256 px) and `icon.icns` (16 to 1024 px), plus an `icon-preview.png` preview to check legibility at small sizes.
 
 ## Contributing
 

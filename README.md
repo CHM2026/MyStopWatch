@@ -1,5 +1,7 @@
 # MyStopWatch
 
+<p align="center"><img src="assets/icon.png" width="96" alt="Icône de MyStopWatch"></p>
+
 [Français](README.md) · [English](README.en.md) · [العربية](README.ar.md)
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
@@ -17,6 +19,8 @@
 - **Alerte de fin** : bip (`beep.wav`) et flash de la fenêtre, puis arrêt automatique.
 - **Mode compact** : réduit la fenêtre au strict nécessaire pour agrandir visuellement le temps affiché.
 - **Thèmes clair et sombre** (`themes/dark.qss`, `themes/light.qss`), sombre par défaut.
+- **Interface en 3 langues** — français, anglais et arabe (avec mise en page droite-à-gauche) — commutable à chaud et mémorisée.
+- **Icône dédiée** pour la fenêtre, les exécutables Windows/macOS et la documentation.
 - **Fenêtre sans cadre** déplaçable à la souris, avec poignée de redimensionnement et option « Toujours visible ».
 - **Saisie validée** : le bouton `Réinitialiser` reste désactivé tant que la saisie n'est pas valide.
 - **Confirmation avant fermeture** si un compteur est encore en cours.
@@ -74,7 +78,7 @@ python .\stop_watch.py
 ### Interface
 
 - L'affichage LCD occupe l'essentiel de la fenêtre.
-- Le bouton `⋮` en haut à droite ouvre le menu : démarrer/pause, réinitialiser, changer de mode, changer de thème, « Toujours visible », mode compact, réduire et quitter.
+- Le bouton `⋮` en haut à droite ouvre le menu : démarrer/pause, réinitialiser, changer de mode, changer de thème, langue, « Toujours visible », mode compact, réduire et quitter.
 - La fenêtre se déplace en glissant le LCD ou le fond de la fenêtre.
 - En mode normal, une poignée en bas à droite permet de redimensionner la fenêtre.
 
@@ -109,6 +113,16 @@ En compact, le libellé d'état et la poignée de redimensionnement sont masqué
 
 Le menu permet de basculer entre le thème **sombre** (par défaut) et le thème **clair**. Les styles sont chargés depuis `themes/dark.qss` et `themes/light.qss` : ils peuvent être personnalisés sans modifier le code.
 
+### Langues
+
+L'application est disponible en **français**, **anglais** et **arabe**. Le sous-menu `Langue` propose chaque langue écrite dans sa propre langue : `Français`, `English`, `العربية`.
+
+- Au premier lancement, la langue du système est utilisée si elle est prise en charge ; sinon le français.
+- Le changement est immédiat, sans redémarrage, et le choix est mémorisé dans les préférences.
+- En arabe, toute l'interface passe en **droite-à-gauche** (libellés, menu, disposition). La saisie `mm:ss` et l'affichage LCD restent lus de gauche à droite, comme les chiffres.
+
+Les traductions sont centralisées dans `i18n.py` (une entrée par langue et par clé). Pour ajouter une langue, il suffit d'ajouter son code dans `LANGUAGES`, son nom dans `LANGUAGE_NAMES` et un bloc de traductions : les tests vérifient automatiquement que toutes les langues possèdent les mêmes clés.
+
 ### Toujours visible
 
 L'option « Toujours visible » place la fenêtre au-dessus des autres applications. Elle est mémorisée entre deux lancements.
@@ -135,7 +149,7 @@ Pour personnaliser le son, remplacez `beep.wav` par un autre fichier WAV compati
 
 ## Préférences enregistrées
 
-Les préférences (thème, mode, taille/position de la fenêtre, mode compact, « Toujours visible ») sont stockées dans le dossier de configuration standard du système, via `QStandardPaths.AppConfigLocation`.
+Les préférences (thème, langue, mode, taille/position de la fenêtre, mode compact, « Toujours visible ») sont stockées dans le dossier de configuration standard du système, via `QStandardPaths.AppConfigLocation`.
 
 Sous Windows, par exemple :
 
@@ -150,16 +164,24 @@ Au premier lancement, un ancien fichier `settings.ini` présent à côté du scr
 ```text
 MyStopWatch/
 ├─ stop_watch.py          # Application (interface, logique, thèmes, préférences)
+├─ i18n.py                # Traductions français / anglais / arabe
 ├─ beep.wav               # Son de fin (optionnel mais recommandé)
 ├─ build.py               # Construction de l'exécutable (PyInstaller)
+├─ assets/
+│  ├─ icon.png            # Icône source 1024 px (fenêtre, Linux, README)
+│  ├─ icon.ico            # Icône Windows (16 à 256 px)
+│  └─ icon.icns           # Icône macOS
 ├─ themes/
 │  ├─ dark.qss            # Thème sombre
 │  └─ light.qss           # Thème clair
 ├─ tests/
 │  ├─ conftest.py         # Fixtures partagées (Qt hors écran, préférences isolées)
+│  ├─ test_i18n.py        # Couverture et cohérence des traductions
 │  ├─ test_logic.py       # Formatage, analyse des saisies, ressources
 │  ├─ test_timer.py       # Chrono, compte à rebours, fermeture
-│  └─ test_ui.py          # Mode compact, thèmes, persistance
+│  └─ test_ui.py          # Mode compact, thèmes, langues, persistance
+├─ tools/
+│  └─ make_icons.py       # Régénère assets/ (PNG, ICO, ICNS) via Pillow
 ├─ requirements.txt       # Dépendances d'exécution (PySide6)
 ├─ requirements-dev.txt   # Dépendances de test (pytest, pytest-qt)
 ├─ requirements-build.txt # Dépendances de construction (PyInstaller)
@@ -228,7 +250,7 @@ Aucune installation de Python n'est nécessaire : décompressez l'archive et lan
 
 ## Tests
 
-La suite de tests couvre la logique (formatage, analyse des saisies), le minuteur (démarrage, pause, arrêt à l'objectif, confirmation de fermeture) et l'interface (mode compact, thèmes, persistance des préférences). Les tests s'exécutent hors écran, sans fenêtre visible.
+La suite de tests couvre la logique (formatage, analyse des saisies), le minuteur (démarrage, pause, arrêt à l'objectif, confirmation de fermeture), l'interface (mode compact, thèmes, langues, persistance des préférences) et les traductions (même jeu de clés dans les trois langues, aucune chaîne vide). Les tests s'exécutent hors écran, sans fenêtre visible.
 
 ```bash
 pip install -r requirements-dev.txt
@@ -241,7 +263,7 @@ Les fichiers de préférences ne sont jamais touchés : chaque test travaille da
 
 ## Créer l'exécutable
 
-Le script `build.py` encapsule PyInstaller avec les bonnes options (fenêtre sans console, ressources `themes/` et `beep.wav` embarquées) :
+Le script `build.py` encapsule PyInstaller avec les bonnes options (fenêtre sans console, ressources `themes/`, `beep.wav` et `assets/icon.png` embarquées) :
 
 ```bash
 pip install -r requirements-build.txt
@@ -256,7 +278,20 @@ Le résultat est écrit dans `dist/` :
 | `--onedir` | Dossier autonome, démarrage plus rapide |
 | `--console` | Conserve la console pour le débogage |
 
+L'icône de l'exécutable est choisie automatiquement selon le système : `assets/icon.ico` (Windows), `assets/icon.icns` (macOS) ou `assets/icon.png` (Linux).
+
 L'exécutable doit être construit sur le système cible : un binaire Windows ne peut pas être produit depuis Linux, et inversement. Le workflow `.github/workflows/build.yml` s'en charge pour les trois plateformes.
+
+## Icône
+
+Les trois fichiers de `assets/` sont générés à partir d'un même dessin vectoriel (carré arrondi sombre, anneau et aiguilles bleus, palette du thème sombre). Pour les régénérer après une modification du dessin :
+
+```bash
+pip install pillow
+python tools/make_icons.py
+```
+
+Le script produit `icon.png` (1024 px), `icon.ico` (16 à 256 px) et `icon.icns` (16 à 1024 px), ainsi qu'un aperçu `icon-preview.png` pour vérifier la lisibilité aux petites tailles.
 
 ## Contribuer
 

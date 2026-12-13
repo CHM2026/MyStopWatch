@@ -1,6 +1,7 @@
 import pytest
 from PySide6.QtWidgets import QMessageBox
 
+import i18n
 from stop_watch import ChronoFutur
 
 
@@ -15,7 +16,7 @@ def test_chrono_start_and_pause(window):
 
     assert not window.timer.isActive()
     assert window.action_start_pause.text() == "Démarrer"
-    assert window.status_label.text() == "En pause."
+    assert window.status_label.text() == i18n.translate("fr", "status_paused")
 
 
 def test_reset_returns_to_initial_state(window):
@@ -42,7 +43,7 @@ def test_chrono_stops_at_target(window, qtbot, monkeypatch):
     qtbot.waitUntil(lambda: not window.timer.isActive(), timeout=3_000)
 
     assert window.elapsed_ms == 1_000
-    assert window.status_label.text() == "Objectif atteint !"
+    assert window.status_label.text() == i18n.translate("fr", "status_target_reached")
     assert window.chrono_target_ms is None
 
 
@@ -58,7 +59,7 @@ def test_countdown_stops_at_zero(window, qtbot, monkeypatch):
 
     assert window.countdown_ms == 0
     assert window.countdown_started is False
-    assert window.status_label.text() == "Temps écoulé !"
+    assert window.status_label.text() == i18n.translate("fr", "status_time_up")
 
 
 def test_countdown_rejects_invalid_input(window):
@@ -68,7 +69,7 @@ def test_countdown_rejects_invalid_input(window):
 
     assert not window.timer.isActive()
     assert window.input_time.property("invalid") is True
-    assert "invalide" in window.status_label.text().lower()
+    assert window.status_label.text() == i18n.translate("fr", "status_invalid_format")
 
 
 def test_countdown_rejects_zero(window):
@@ -77,7 +78,7 @@ def test_countdown_rejects_zero(window):
     window.start()
 
     assert not window.timer.isActive()
-    assert "supérieur" in window.status_label.text().lower()
+    assert window.status_label.text() == i18n.translate("fr", "status_must_be_positive")
 
 
 def test_close_requires_confirmation_while_running(window, monkeypatch):

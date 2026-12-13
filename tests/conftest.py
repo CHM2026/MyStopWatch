@@ -14,6 +14,8 @@ def isolated_settings(tmp_path, monkeypatch):
     """Empêche les tests de lire ou d'écrire les préférences de l'utilisateur."""
     settings_file = tmp_path / "settings.ini"
     monkeypatch.setattr(stop_watch.ChronoFutur, "_settings_path", lambda self: settings_file)
+    # Langue déterministe : les tests ne dépendent pas de la locale de la machine.
+    monkeypatch.setattr(stop_watch, "system_language", lambda: "fr")
     return settings_file
 
 

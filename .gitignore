@@ -23,6 +23,7 @@ htmlcov/
 
 # --- Préférences locales de MyStopWatch ---
 settings.ini
+assets/icon-preview.png
 *.bak
 *.tmp
 *.log
