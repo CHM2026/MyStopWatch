@@ -308,7 +308,7 @@ class ChronoFutur(QMainWindow):
         """Applique la langue courante à tous les textes visibles."""
         self.setWindowTitle(self._t("app_title"))
         app = QApplication.instance()
-        if app is not None:
+        if isinstance(app, QApplication):
             # Nom affiché par le système (barre des tâches, gestionnaire de fenêtres).
             app.setApplicationDisplayName(self._t("app_title"))
         self.lcd.setToolTip(self._t("lcd_tooltip"))
@@ -494,10 +494,10 @@ class ChronoFutur(QMainWindow):
     def _initial_language(self) -> str:
         """Langue enregistrée, sinon langue du système, sinon français."""
         try:
-            saved = self._settings().value("language", "", type=str)
+            saved: object = self._settings().value("language", "", type=str)
         except Exception:
             saved = ""
-        if saved in i18n.LANGUAGES:
+        if isinstance(saved, str) and saved in i18n.LANGUAGES:
             return saved
         return system_language()
 
