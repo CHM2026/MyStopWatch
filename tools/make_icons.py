@@ -29,6 +29,9 @@ DIAL = (31, 34, 41, 255)            # #1f2229
 ACCENT = (107, 168, 255, 255)       # #6ba8ff
 HAND = (243, 246, 249, 255)         # #f3f6f9
 
+# Forme recommandée depuis Pillow 9.1 (l'alias LANCZOS reste toléré).
+LANCZOS = Image.Resampling.LANCZOS
+
 SUPERSAMPLE = 4
 BASE = 1024
 S = BASE * SUPERSAMPLE
@@ -113,7 +116,7 @@ def draw_icon() -> Image.Image:
         fill=HAND,
     )
 
-    return image.resize((BASE, BASE), Image.LANCZOS)
+    return image.resize((BASE, BASE), LANCZOS)
 
 
 def write_icns(image: Image.Image, path: Path) -> None:
@@ -137,7 +140,7 @@ def write_icns(image: Image.Image, path: Path) -> None:
     for code, size in variants:
         if size not in cache:
             buffer = io.BytesIO()
-            image.resize((size, size), Image.LANCZOS).save(buffer, format="PNG")
+            image.resize((size, size), LANCZOS).save(buffer, format="PNG")
             cache[size] = buffer.getvalue()
         payload = cache[size]
         entries.append(code + struct.pack(">I", len(payload) + 8) + payload)
@@ -170,7 +173,7 @@ def main() -> int:
     sheet = Image.new("RGBA", (16 + 32 + 64 + 128 + 4 * 8, 128), (255, 255, 255, 0))
     x = 0
     for size in (16, 32, 64, 128):
-        sheet.paste(icon.resize((size, size), Image.LANCZOS), (x, 0))
+        sheet.paste(icon.resize((size, size), LANCZOS), (x, 0))
         x += size + 8
     sheet.save(preview, format="PNG")
     print(f"écrit {preview.relative_to(ROOT)} (aperçu 16/32/64/128 px)")
