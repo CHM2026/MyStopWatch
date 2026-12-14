@@ -241,8 +241,10 @@ python .\stop_watch.py
 
 Windows, Linux and macOS binaries are built automatically by GitHub Actions.
 
-- **Released version**: download the archive for your system from the [Releases](https://github.com/CHM2026/MyStopWatch/releases) section.
-- **Latest development build**: [Actions](https://github.com/CHM2026/MyStopWatch/actions/workflows/build.yml) tab → latest run → `MyStopWatch-windows-latest`, `MyStopWatch-ubuntu-latest` or `MyStopWatch-macos-latest` artifacts.
+- **Released version**: download the archive for your system from the [Releases](https://github.com/CHM2026/MyStopWatch/releases) section: `MyStopWatch-windows-x64.zip`, `MyStopWatch-linux-x64.zip`, `MyStopWatch-macos-x64.zip` (Intel, also runs on Apple Silicon via Rosetta 2) or `MyStopWatch-macos-arm64.zip` (native Apple Silicon, when available).
+- **Latest development build**: [Actions](https://github.com/CHM2026/MyStopWatch/actions/workflows/build.yml) tab → latest run → `MyStopWatch-windows-latest`, `MyStopWatch-ubuntu-latest`, `MyStopWatch-macos-15-intel` or `MyStopWatch-macos-latest` artifacts.
+
+The Apple Silicon macOS build is optional: when GitHub arm64 runners are saturated, the release is still published (the Intel build runs via Rosetta 2).
 
 No Python installation is required: unzip the archive and run `MyStopWatch` (`MyStopWatch.exe` on Windows).
 
